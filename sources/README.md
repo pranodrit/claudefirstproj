@@ -1,0 +1,1 @@
+This folder stores earnings call transcripts for the company-brief skill to read before writing the Latest earnings section. Add .md or .txt files in ticker subfolders.
