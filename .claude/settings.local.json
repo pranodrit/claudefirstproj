@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\ADMIN\\\\claudefirstproj\" -Recurse -Force | ForEach-Object { $_.FullName })"
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\ADMIN\\\\claudefirstproj\" -Recurse -Force | ForEach-Object { $_.FullName })",
+      "WebSearch",
+      "Bash(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\ADMIN\\\\claudefirstproj\\\\showcase\")",
+      "Bash(Out-Null)",
+      "Bash(Write-Output \"done\")",
+      "Bash(vercel deploy *)"
     ]
   }
 }

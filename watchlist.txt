@@ -1,0 +1,14 @@
+# Watchlist for /scout
+# One ticker per line. Lines starting with # are ignored.
+
+AAPL
+NVDA
+GOOGL
+BBAI
+FTNT
+SCB
+CRWV
+U
+IONQ
+RGTI
+QBTS

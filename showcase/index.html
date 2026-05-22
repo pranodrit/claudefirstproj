@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Brief Gallery</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: #fff;
+      color: #1a1a1a;
+      margin: 0;
+      padding: 0;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    /* ── Header ── */
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 0 0 0.2rem 0;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: #888;
+      font-size: 0.82rem;
+      margin: 0;
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin: 0 0 0.75rem 0;
+    }
+
+    /* ── Scout Digests ── */
+    .scout-section {
+      margin-bottom: 2.25rem;
+    }
+
+    .scout-list {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .scout-entry {
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .scout-entry:last-child {
+      border-bottom: none;
+    }
+
+    .scout-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1.1rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s;
+    }
+    .scout-header:hover {
+      background: #fafafa;
+    }
+
+    .scout-date {
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+      color: #1a1a1a;
+      min-width: 6.5rem;
+    }
+    .scout-tickers {
+      font-size: 0.78rem;
+      color: #888;
+      flex: 1;
+    }
+    .scout-chevron {
+      font-size: 0.7rem;
+      color: #bbb;
+      transition: transform 0.15s;
+      display: inline-block;
+    }
+    .scout-chevron.open {
+      transform: rotate(90deg);
+    }
+
+    .scout-body {
+      display: none;
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid #f4f4f4;
+    }
+    .scout-body.open {
+      display: block;
+    }
+
+    /* ── Gallery ── */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+      background: #fff;
+      user-select: none;
+    }
+    .card:hover {
+      border-color: #1a1a1a;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.09);
+      transform: translateY(-1px);
+    }
+    .card:active {
+      transform: translateY(0);
+    }
+
+    .card-ticker {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+    .card-company {
+      font-size: 0.75rem;
+      color: #777;
+      margin-bottom: 0.4rem;
+    }
+    .card-date {
+      font-size: 0.72rem;
+      color: #bbb;
+      margin-bottom: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-preview {
+      font-size: 0.8rem;
+      color: #444;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-cta {
+      display: inline-block;
+      margin-top: 0.85rem;
+      font-size: 0.73rem;
+      color: #1a1a1a;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── Brief view ── */
+    .brief-view {
+      display: none;
+    }
+    .brief-view.active {
+      display: block;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-bottom: 1.75rem;
+      color: #1a1a1a;
+      transition: background 0.1s;
+    }
+    .back-btn:hover {
+      background: #f5f5f5;
+    }
+
+    /* ── Rendered markdown body (shared by briefs and scout) ── */
+    .brief-body h1, .scout-body h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 1.1rem 0 0.35rem 0;
+    }
+    .scout-body h1 {
+      font-size: 1rem;
+      margin-top: 1rem;
+    }
+    .brief-body h2, .scout-body h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 2rem 0 0.5rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid #f0f0f0;
+      letter-spacing: -0.01em;
+    }
+    .scout-body h2 {
+      margin-top: 1.25rem;
+    }
+    .brief-body h3, .scout-body h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 1.25rem 0 0.4rem;
+    }
+    .brief-body p, .scout-body p {
+      font-size: 0.875rem;
+      line-height: 1.7;
+      margin: 0.5rem 0;
+      color: #222;
+    }
+    .brief-body ul, .scout-body ul {
+      margin: 0.4rem 0 0.4rem 0;
+      padding-left: 1.4rem;
+    }
+    .brief-body ol, .scout-body ol {
+      margin: 0.4rem 0 0.4rem 0;
+      padding-left: 1.4rem;
+    }
+    .brief-body li, .scout-body li {
+      font-size: 0.875rem;
+      line-height: 1.65;
+      margin: 0.4rem 0;
+      color: #222;
+    }
+    .brief-body hr, .scout-body hr {
+      border: none;
+      border-top: 1px solid #f0f0f0;
+      margin: 1.25rem 0;
+    }
+    .brief-body code, .scout-body code {
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      background: #f4f4f4;
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      font-size: 0.82em;
+    }
+    .brief-body em, .scout-body em {
+      color: #555;
+      font-style: italic;
+    }
+    .brief-body strong, .scout-body strong {
+      font-weight: 700;
+      color: #111;
+    }
+    .brief-body p em, .scout-body p em {
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Stock Brief Gallery</h1>
+      <p class="subtitle">4 briefs &middot; 1 scout digest &middot; Generated 2026-05-15</p>
+    </header>
+
+    <!-- Home view: scout + gallery -->
+    <div id="home-view">
+
+      <!-- Scout Digests -->
+      <section class="scout-section">
+        <h2 class="section-label">Scout Digests</h2>
+        <div class="scout-list">
+
+          <div class="scout-entry">
+            <div class="scout-header" onclick="toggleScout('2026-05-15')">
+              <span class="scout-date">2026-05-15</span>
+              <span class="scout-tickers">AAPL &middot; NVDA &middot; GOOGL &middot; BBAI &middot; FTNT &middot; SCB &middot; CRWV &middot; U &middot; IONQ &middot; RGTI &middot; QBTS</span>
+              <span class="scout-chevron" id="chevron-2026-05-15">&#9658;</span>
+            </div>
+            <div class="scout-body" id="scout-body-2026-05-15"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Brief cards -->
+      <h2 class="section-label">Research Briefs</h2>
+      <div class="gallery" id="gallery">
+
+        <div class="card" onclick="openBrief('BBAI')">
+          <div class="card-ticker">BBAI</div>
+          <div class="card-company">BigBear.ai Holdings</div>
+          <div class="card-date">2026-05-15</div>
+          <div class="card-preview">Edge AI decision intelligence for U.S. defense and intelligence agencies. Platforms: Ask Sage (FedRAMP GenAI, 100K+ DoW users), ConductorOS (tactical edge AI), CargoSeer (customs/ports AI), Digital Identity (biometric/vision AI). Revenue almost entirely U.S. federal contracts; 51% from top customers on termination-for-convenience clauses.</div>
+          <span class="card-cta">Read brief &rarr;</span>
+        </div>
+
+        <div class="card" onclick="openBrief('AAPL')">
+          <div class="card-ticker">AAPL</div>
+          <div class="card-company">Apple Inc.</div>
+          <div class="card-date">2026-05-14</div>
+          <div class="card-preview">Apple designs, manufactures, and markets smartphones (iPhone), personal computers (Mac), tablets (iPad), wearables (Apple Watch, AirPods, Vision Pro), and a growing suite of digital services. Revenue comes from two broad pools: hardware product sales and a Services segment that includes the App Store, Apple Music, Apple TV+, Apple Arcade, iCloud, Apple Pay, Apple Card, advertising, and AppleCare.</div>
+          <span class="card-cta">Read brief &rarr;</span>
+        </div>
+
+        <div class="card" onclick="openBrief('NVDA')">
+          <div class="card-ticker">NVDA</div>
+          <div class="card-company">Nvidia Corporation</div>
+          <div class="card-date">2026-05-14</div>
+          <div class="card-preview">No 10-K file found in sources/NVDA/. Add a 10-K excerpt file (e.g. sources/NVDA/10-k-fy2026.md) before using this section seriously. News signals available: China re-opening, analyst upgrades, May 20 earnings catalyst.</div>
+          <span class="card-cta">Read brief &rarr;</span>
+        </div>
+
+        <div class="card" onclick="openBrief('GOOGL')">
+          <div class="card-ticker">GOOGL</div>
+          <div class="card-company">Alphabet Inc.</div>
+          <div class="card-date">2026-05-14</div>
+          <div class="card-preview">No 10-K file found in sources/GOOGL/. Add a 10-K excerpt file (e.g. sources/GOOGL/10-k-fy2025.md) before using this section seriously. Q1 2026 Cloud revenue $20B (+63% YoY), backlog $460B — supply-constrained.</div>
+          <span class="card-cta">Read brief &rarr;</span>
+        </div>
+
+      </div>
+    </div><!-- /home-view -->
+
+    <!-- Full brief view -->
+    <div class="brief-view" id="brief-view">
+      <button class="back-btn" onclick="closeBrief()">&larr; Back to gallery</button>
+      <div class="brief-body" id="brief-content"></div>
+    </div>
+  </div>
+
+  <!-- ── Embedded scout digest data ── -->
+
+  <script type="text/markdown" id="data-scout-2026-05-15">
+# Scout Digest — 2026-05-15
+**Watchlist:** AAPL, NVDA, GOOGL, BBAI, FTNT, SCB, CRWV, U, IONQ, RGTI, QBTS
+
+---
+
+## Hot
+
+### NVDA — Earnings May 20 + H200 China clearance + nearing $6T market cap
+- **May 20, 2026** — Q1 FY2027 earnings after market close. Consensus: ~$78.8B revenue (+77% YoY), EPS $1.76. (Motley Fool, NVIDIA Newsroom)
+- **May 14** — U.S. cleared H200 chip sales to 10 Chinese firms; Jensen Huang pursuing broader export breakthrough with Commerce Dept. (CNBC)
+- **May 14** — NVDA nearing $6T market cap after ~20% surge in 7 days — first company to reach $5.5T valuation. (Bloomberg)
+- **May 15** — Stock +4.3% intraday; two binary events in next 5 days: earnings + China export outcome. (FX Leaders)
+- **May 13** — BofA raised PT $300 → $320, Buy maintained; raised 2030 AI data center TAM to $1.7T. (TheStreet)
+- **May 14** — RBC Capital reiterated Outperform, $250 PT. (Investing.com)
+
+### GOOGL — Google I/O May 19 + Googlebook + Anthropic $200B + buyback suspension flagged
+- **May 19–20, 2026** — Google I/O 2026 keynote (10 AM PT). Expected: Gemini upgrades, Android 17, Android XR glasses, Gemini Omni video model. (io.google/2026)
+- **May 15** — Motley Fool flagged complete suspension of share buybacks in Q1 2026 (vs. $15.1B in Q1 2025) as CapEx consumes capital. (Motley Fool)
+- **May 14** — Googlebook unveiled: Android + Gemini AI-native laptop. GOOGL hit 17th intraday ATH of 2026 (~$402). (Foreign Policy Journal)
+- **May 9** — Anthropic committed $200B over five years to Google Cloud, including multi-gigawatt TPU access with Broadcom. (Yahoo Finance)
+- **May 6** — Mizuho maintained Outperform, raised PT → $460. (MarketBeat)
+- **May 4** — Freedom Broker downgraded Buy → Hold, raised PT $365 → $400. (GuruFocus)
+- **July 22, 2026** — Q2 2026 earnings expected. (MarketBeat)
+
+### FTNT — Post-earnings: 7+ PT raises + BTIG upgrade + NVIDIA integration announced
+- **May 8** — FTNT +5.02% on session after Q1 beat: EPS $0.82 vs. $0.62 est.; revenue $1.85B vs. $1.73B est. (TradingKey)
+- **May 12** — Fortinet + NVIDIA deepened integration to secure enterprise AI at scale; FortiAIGate enhanced with Blackwell/Hopper GPU acceleration and NVIDIA Dynamo. (Fortinet PR)
+- **May 19, 2026** — J.P. Morgan Global Technology Conference (management presenting).
+- Analyst wave post-Q1: Rosenblatt PT → $125 (Buy); TD Cowen PT → $125 (Buy); BTIG upgraded Neutral → Buy; Susquehanna PT → $115 (Neutral); Citigroup PT → $115 (Neutral); Barclays and UBS both raised PTs.
+
+### CRWV — Jane Street $6B cloud deal + $1B equity investment + 5 analyst PT raises
+- **May 13** — Jane Street deal: ~$6B in cloud access revenue + $1B equity investment at $109/share. Stock +3.82%. (Timothy Sykes, FX Leaders)
+- **May 7** — Q1 earnings: revenue $2.08B (beat $1.97B est.); Q2 guide $2.45B–$2.60B (missed $2.69B consensus); CapEx raised to $31B–$35B. Stock -10% after-hours. (CNBC)
+- Analyst actions: Wells Fargo PT $135→$155 (Overweight); BofA PT $120→$140 (Buy); Roth PT $110→$135 (Buy); Jefferies $160 (Buy); Truist PT $85→$131 (Hold).
+- $99.4B revenue backlog; 3.5 GW contracted power per CEO commentary.
+
+### IONQ — Q1 revenue +755% YoY + SkyWater merger approved + mixed analyst reaction
+- **May 6** — Q1 2026: $64.7M revenue (+755% YoY), beat guidance midpoint by 30%; full-year guide raised to $260–$270M. Stock dipped despite record results. (The Quantum Insider)
+- **May 11** — SkyWater Technology shareholders approved merger with IonQ. (Simply Wall St)
+- **May 11–12** — JPMorgan and Morgan Stanley expressed caution; Wedbush said "Bigger and Better" but wants proof of commercial scaling. Stock -1.7%. (MarketBeat)
+- Analyst actions: JPMorgan PT $42→$50 (Cautious); Morgan Stanley PT $47→$48.50 (Hold); Wall Street Zen downgraded Sell → Strong Sell.
+- Next earnings: ~August 5, 2026.
+
+### RGTI — Q1 +193% YoY + 108-qubit Cepheus-1 GA + post-earnings pullback + Canaccord May 21
+- **May 11** — Q1 2026: revenue $4.4M (+193% YoY, beat $4.05M est.); EPS -$(0.04) in line. General availability of Cepheus-1-108Q — described as largest modular quantum computer on market. (Rigetti IR)
+- **May 12** — Stock -6.78–9% post-earnings after +35% pre-earnings run; operating losses and slow commercialization cited. (TimothySykes)
+- **May 21, 2026** — CEO fireside chat at Canaccord Genuity Virtual Quantum Symposium (webcast). (GlobeNewswire)
+- No formal PT/rating changes in window. Consensus: Strong Buy, avg PT $30.78 (8–9 analysts).
+
+### QBTS — Q1 earnings + Quantum Circuits acquisition + supremacy claim + Investor Day June 1
+- **May 12** — Q1 FY2026: revenue $2.86M (missed $4.19M est., -81% YoY); EPS -$0.05 (beat -$0.08 est.); bookings $33.4M (+1,994% YoY) including $20M system sale to Florida Atlantic University and $10M QCaaS deal with Fortune 100 company. (Business Wire)
+- **May 12–13** — Acquisition of Quantum Circuits Inc. announced — gate-model quantum computing via dual-rail superconducting qubits. D-Wave's move to dual-platform. (Yahoo Finance)
+- **May 13** — D-Wave claimed quantum supremacy milestone: problems solved beyond classical supercomputers. (Yahoo Finance)
+- **May 13** — Stock -4.1% on revenue miss. Canaccord cut PT $43→$41. (MarketBeat)
+- **June 1, 2026** — D-Wave Investor Day at NYSE (livestreamed). First-ever investor day.
+
+### U — Q1 +17% YoY + pre-market +10.81% + 5 analyst PT raises + Vector AI launch this quarter
+- **May 7** — Q1 2026: revenue $508.2M (+17% YoY); adjusted EBITDA +65% YoY to $138.3M; EPS $0.23. GAAP net loss -$346.9M includes $279M impairment. Stock +10.81% pre-market. (investors.unity.com)
+- Analyst actions: Needham PT $35→$40 (Buy); Oppenheimer PT $32→$38 (Outperform); Morgan Stanley PT $32→$35 (Overweight); UBS PT $26→$28 (Neutral); Wedbush PT $30→$32 (Outperform).
+- Vector AI going to live production in Q2 2026; GAAP profitability target Q4 2026; strategic ad revenue guided +50% YoY Q2.
+
+### AAPL — ATH $295.27 this week + Wedbush PT $400 + WWDC June 8 approaching
+- **May 12** — AAPL hit new all-time intraday high $295.27 and closing high $294.80. (MacDailyNews)
+- **June 8–12, 2026** — WWDC 2026: iOS 27, Siri 2.0, Apple Intelligence upgrades, Gemini-powered enhancements. (Apple Newsroom)
+- **May 8** — Wedbush raised PT $350→$400 (Outperform maintained), largest Wedbush PT increase since at least 2021. (AppleInsider)
+- **May 14** — Renaissance Technologies disclosed new $770M AAPL position in Q1 2026. (Foreign Policy Journal)
+- **May 1** — UBS raised PT $287→$296, Neutral maintained.
+- Next earnings Q3 FY2026: no confirmed date; expected late July 2026.
+
+### BBAI — Post-earnings -27% + Vanguard 18% stake increase + director insider sale
+- **May 5** — Q1 2026 earnings (just outside window): revenue $34.4M (beat $33.6M est.), EPS -$0.04 (beat -$0.08 est.), gross margin 34.0% (vs. 21.3% prior year). $60M+ new national security contracts. Full-year guide affirmed $135M–$165M. (BusinessWire)
+- **May 11** — Stock -27% following Q1 results. (Foreign Policy Journal)
+- **May 13** — Vanguard disclosed 18% increase in BBAI stake. (Foreign Policy Journal)
+- **May 8–9** — Director Dorothy Hayes sold 15,000 shares at $4.105/share ($61K proceeds). No insider purchases in past 12 months; 18 insider sales total. (Meyka)
+- **May 14** — Stock +4% as defense AI contract momentum cited. (StocksToTrade)
+- **June 9, 2026** — Annual Meeting of Stockholders.
+- Analyst consensus: HC Wainwright Buy $6.00; Cantor Fitzgerald Neutral $5.00. Avg PT $5.33.
+
+---
+
+## Warm
+
+### SCB — Q1 profit THB 10.2B + BankX virtual bank pending license + near 52-week high
+- Q1 2026 net profit THB 10,195M; net interest income -13.7% YoY on rate cuts; fee income rose led by wealth management; NPL ratio improved 3.29%→3.23%. (SCB official, The Story Thailand)
+- BankX Bank PCL established with KakaoBank (Korea) and WeBank (China); SCBX holds 90%; license pending Thailand Finance Ministry approval, full launch targeted mid-2026. (Fintech Singapore)
+- Stock trading near 52-week high on SET (~145–149 THB range). No rating changes in window.
+- Consensus: 7 Buy / 10 Hold / 2 Sell, avg PT THB 144.17 (18 analysts).
+
+---
+
+## Quiet
+*(No tickers quiet this week.)*
+  </script>
+
+  <!-- ── Embedded brief data ── -->
+
+  <script type="text/markdown" id="data-BBAI">
+# BBAI — BigBear.ai Holdings
+
+_Brief generated: 2026-05-15_
+_Sources: sources/BBAI/10-k-fy2025.md (FY2025 10-K, SEC EDGAR) | sources/BBAI/q1-2026-call.md (Q1 2026 earnings call) | WebSearch (last 7 days)_
+
+---
+
+## 1. Company snapshot
+
+BigBear.ai delivers Edge AI-powered decision intelligence software and services, almost entirely to U.S. defense and intelligence agencies. Core platforms: **Ask Sage** (FedRAMP-authorized generative AI, 100K+ Department of War users — acquired Dec 31, 2025 for $271.6M), **ConductorOS** (AI inference on disconnected tactical edge devices), **CargoSeer** (customs/ports supply chain AI, acquired early 2026), and **Digital Identity** (biometric and vision AI via Veriskan/TruPaste). Revenue is almost entirely U.S. federal contracts — the top customers individually over 10% of revenue account for 51% of total, all subject to "termination for convenience" clauses. The company operates as a single segment with no separately reported divisions. (source: sources/BBAI/10-k-fy2025.md)
+
+---
+
+## 2. Fundamentals signal
+
+- **Revenue in multi-year decline:** $155.1M (FY2023) → $158.2M (FY2024, +2%) → $127.7M (FY2025, -19.3%). FY2026 guide midpoint ($150M) does not recover to FY2024 levels. (source: sources/BBAI/10-k-fy2025.md)
+- **Operating losses deepening — largely non-cash in FY2025:** -$39.0M / -$133.4M / -$213.9M (FY2023–2025). FY2025 inflated by $53.4M asset impairment + $70.6M goodwill impairment. Underlying FCF burn: -$22.1M / -$49.2M / -$46.3M. (source: sources/BBAI/10-k-fy2025.md)
+- **Balance sheet recapitalized via aggressive dilution:** $637M raised by issuing 142M new shares via ATM programs. Liquidity $461.5M vs. $50.1M prior year. Debt cut 88% to $17.7M. Survival risk low; dilution cost real. (source: sources/BBAI/10-k-fy2025.md)
+- **Backlog collapsed then began recovering:** $418.3M (end-FY2024) → $248.1M (end-FY2025, -40%) → $281.9M (Q1 2026, +14% QoQ). (source: sources/BBAI/10-k-fy2025.md + sources/BBAI/q1-2026-call.md)
+- **M&A-heavy capital allocation:** $271.6M on Ask Sage; CargoSeer shortly after. Ask Sage gross margin impact (+1,300 bps in Q1 2026) is first measurable evidence the strategy is working. (source: sources/BBAI/10-k-fy2025.md)
+
+---
+
+## 3. Latest earnings
+
+_Q1 2026 earnings call, reported May 5, 2026. CEO: Kevin McAleenan. CFO: Sean Ricker. No analyst Q&A included in transcript._
+
+- **Revenue $34.4M, flat YoY — composition shifting:** Ask Sage GenAI revenue offset Army program decline; flat revenue line masks meaningful product-mix improvement. (source: sources/BBAI/q1-2026-call.md)
+- **Gross margin 34%, +1,300 bps YoY — the thesis signal:** Entire expansion from Ask Sage entering the mix. Net loss -$56.8M ($36M non-cash); Adj. EBITDA -$9.9M (vs. -$7.0M prior year). Cash at Q1 close: $131M. (source: sources/BBAI/q1-2026-call.md)
+- **Backlog +14% sequentially to $281.9M:** Wins: $53M classified IC sole-source prime (2 years); $7M O'Hare and DFW digital identity; Shipyard AI (Chantier Davie + Bollinger); Ask Sage adoption at NASA, Army INSCOM, Naval Research Lab. (source: sources/BBAI/q1-2026-call.md)
+- **FY2026 guide $135M–$165M affirmed, no Q2 specifics:** Midpoint +17.5% vs. FY2025; requires back-half Ask Sage acceleration. (source: sources/BBAI/q1-2026-call.md)
+- **Management confident, no going concern language:** CEO described Q2 entry as strongest balance sheet in company history. No analyst Q&A means no independent stress-test of renewal pipeline. (source: sources/BBAI/q1-2026-call.md)
+
+---
+
+## 4. Bull case / Bear case
+
+**Bull**
+- Gross margin inflection is sourced: 34% in Q1 2026 vs. ~21% prior year — driven by Ask Sage. Two consecutive quarters ≥30% (Q1 + Q2 2026) would confirm structural change within the 2-quarter thesis window.
+- Ask Sage = Cornered Resource + Switching Costs: FedRAMP-authorized GenAI in classified environments; now expanding to NASA, Army INSCOM, Naval Research Lab. Government procurement friction locks in retention.
+- Backlog recovering with sole-source wins: $281.9M (+14% QoQ). $53M IC contract is sole-source — no competitive rebid risk. Vanguard increased BBAI stake 18% (May 13, 2026).
+
+**Bear**
+- Revenue structurally broken: $155M → $158M → $127.7M over 3 years. FY2026 midpoint ($150M) below FY2024. 142M dilutive shares issued to fund operations — capital raises, not revenue growth, kept the company alive.
+- Adj. EBITDA burn accelerating despite margin gains: -$9.9M in Q1 2026 vs. -$7.0M prior year. Rising SG&A ($29.2M) and R&D ($5.5M) absorbing the gross margin improvement.
+- Director selling + no analyst Q&A = unprobed renewal risk: Director Hayes sold $61K of stock 3 days post-earnings. 51% revenue on termination-for-convenience contracts; no independent probing of whether top customers are renewing.
+
+---
+
+## 5. Kill conditions
+
+_Calibrated to 1-2 quarter thesis horizon._
+
+- **Gross margin regresses below 25% in Q2 2026:** Ask Sage mix thesis breaks — exit regardless of management explanation. Q2 results expected ~August 2026.
+- **Top-51% customer signals non-renewal or exercises termination-for-convenience:** Revenue guide becomes arithmetically unachievable. Do not average down on thesis-breaking news.
+- **Price breaks below May 2026 post-earnings low on elevated volume:** Technical confirmation flush-and-stabilize thesis failed. Exit; do not hold waiting to "get back to even."
+
+---
+
+## 6. What to ask before owning it
+
+1. **Does gross margin hold ≥30% in Q2 2026?** Binary confirmation event. Regression = thesis fails = exit.
+2. **Is the $53M IC sole-source contract in funded or unfunded backlog?** Funded doubles certain revenue picture; unfunded can be cancelled before obligation.
+3. **Is the ATM program still open?** $131M cash, ~$10M/quarter Adj. EBITDA burn = ~13Q runway, but ATM dilution can occur without announcement — check Q2 share count before sizing.
+4. **Was Army volume decline budget-driven or competitive loss?** Budget → recoverable under AI Acceleration Strategy. Competitive → capability problem Ask Sage doesn't fix.
+5. **RSI and price structure before entry?** Stock -27% post-earnings, +4% recovery by May 14. Flush-and-stabilize or continuing downtrend? Require RSI below 70 and volume-confirmed stabilization before entry.
+
+---
+
+## 7. Pre-entry checklist
+
+**Step 1: Valuation**
+- P/E ratio: ❌ no source — company unprofitable
+- PEG ratio: ❌ no source — requires market price
+- P/S ratio: ❌ no source — FY2025 revenue $127.7M, FY2026 guide $135M–$165M; look up current market cap to compute
+
+**Step 2: Machine health**
+- FCF: Negative — -$46.3M (FY2025); Adj. EBITDA -$9.9M in Q1 2026; burn ~$10M/quarter (source: 10-k-fy2025.md + q1-2026-call.md)
+- Operating margin: Deeply negative GAAP (-167% FY2025, impairment-inflated); gross margin improving to 34% in Q1 2026 (+1,300 bps) (source: 10-k-fy2025.md + q1-2026-call.md)
+- ROE: ❌ no source — equity base not in excerpt
+
+**Step 3: Survival (hard filter)**
+- D/E ratio: ⚠️ verify — debt $17.7M vs. $461.5M liquidity; appears very low leverage; verify full balance sheet
+- Current ratio: ❌ no source — current assets/liabilities not in 10-K excerpt; verify in full filing
+- Cash runway: ~10+ years implied ($42M/year burn vs. $461.5M liquidity); $131M cash at Q1 2026 close; no going concern language (source: 10-k-fy2025.md + q1-2026-call.md) — **Step 3 not failing on runway; D/E and current ratio need external verification**
+
+**Step 4: Entry timing**
+- Price vs. support/resistance: -27% post-earnings (May 5), +4% recovery by May 14 — ⚠️ verify current price vs. pre-earnings level
+- RSI: ⚠️ verify — not in source files; avoid entry above 70
+- Catalyst within 2 quarters: ✅ — Q2 2026 earnings (~August 2026) is thesis confirmation; Annual Meeting June 9, 2026
+- Momentum: ⚠️ verify — partial recovery but trend unconfirmed; require volume stabilization before entry
+
+---
+
+_Research summary only. Not a buy/sell recommendation._
+  </script>
+
+  <script type="text/markdown" id="data-AAPL">
+# AAPL — Apple Inc.
+
+_Brief generated: 2026-05-14_
+_Sources: sources/AAPL/10-k-fy2025.md (FY2025 10-K excerpt) | sources/AAPL/q1-2026-call.md (Q2 FY2026 earnings call) | WebSearch (last 7 days)_
+
+---
+
+## 1. Company snapshot
+
+Apple designs, manufactures, and markets smartphones (iPhone), personal computers (Mac), tablets (iPad), wearables (Apple Watch, AirPods, Vision Pro), and a growing suite of digital services. Revenue comes from two broad pools: hardware product sales and a Services segment that includes the App Store, Apple Music, Apple TV+, Apple Arcade, iCloud, Apple Pay, Apple Card, advertising, and AppleCare. The company is structured geographically into five reportable segments — Americas, Europe, Greater China, Japan, and Rest of Asia Pacific — each managed separately to reflect local market dynamics. As of September 27, 2025, Apple employed approximately 166,000 full-time equivalent employees worldwide. (source: sources/AAPL/10-k-fy2025.md)
+
+---
+
+## 2. Fundamentals signal
+
+- Revenue growing and re-accelerating: total net sales rose 6% in FY2025 to $416.2B after only 2% growth in FY2024, led by iPhone (4%, Pro models), Mac (12%), Services (14%), and iPad (5%); Wearables was the lone drag (-4%) (source: sources/AAPL/10-k-fy2025.md)
+- Services is the margin engine: Services gross margin 75.4% in FY2025, up from 73.9% (FY2024) and 70.8% (FY2023) — consistent upward trend; blended company gross margin improved to 46.9% as Services mix grows (source: sources/AAPL/10-k-fy2025.md)
+- Hardware margins under tariff pressure: Products gross margin percentage slipped to 36.8% from 37.2% due to tariff costs beginning Q2 FY2025 and product mix — absolute profit dollars still rose, but this is an emerging structural headwind (source: sources/AAPL/10-k-fy2025.md)
+- Fortress balance sheet with large debt: $132.4B in cash/equivalents/securities vs. $91.3B fixed-rate notes + $8.0B commercial paper — net cash position strongly positive; company states it can fund all requirements and capital return program for 12+ months (source: sources/AAPL/10-k-fy2025.md)
+- Aggressive capital return: $89.3B in buybacks + $15.4B dividends in FY2025 alone ($104B+ total); new $100B buyback authorized May 2025; quarterly dividend raised from $0.25 to $0.26 (source: sources/AAPL/10-k-fy2025.md)
+- Greater China two-year contraction: revenue fell 4% in FY2025 after -8% in FY2024, driven by lower iPhone sales — the one sustained geographic soft spot, compounded by tariff and geopolitical risk (source: sources/AAPL/10-k-fy2025.md)
+
+---
+
+## 3. Latest earnings
+
+_Sources: sources/AAPL/q1-2026-call.md (Q2 FY2026, March quarter, reported April 30, 2026)_
+
+- Record March quarter revenue $111.2B (+17% YoY), beating guidance high end despite supply constraints on iPhone and Mac; FX contributed ~2.5pp tailwind; diluted EPS $2.10 (+22% YoY, March record) (source: sources/AAPL/q1-2026-call.md)
+- iPhone $57B (+22% YoY, March record) driven by iPhone 17 family; installed base hit all-time high; upgrader volume a March record; management cited 99% US customer satisfaction — described as "unheard of" — and noted supply constraints on advanced-node SoCs (source: sources/AAPL/q1-2026-call.md)
+- Services all-time record $31B (+16% YoY); all-time records in most categories and in both developed and emerging markets; Mac $8.4B (+6%), iPad $6.9B (+8%), Wearables/Home/Accessories $7.9B (+5%) (source: sources/AAPL/q1-2026-call.md)
+- Gross margin 49.3%, above guidance — but management flagged memory costs will weigh "significantly" on the June quarter and escalate further beyond; options being considered include reducing product memory, raising prices, or absorbing compression; no ceiling given (source: sources/AAPL/q1-2026-call.md)
+- June quarter guidance: revenue +14–17% YoY (assuming no macro/tariff deterioration), gross margin 47.5–48.5%; supply constraints in June expected to shift primarily to Mac mini, Mac Studio, MacBook Neo — potentially constrained "for several months"; CEO transition announced — Tim Cook steps down September 1, John Ternus (SVP Hardware Engineering) becomes CEO, Cook moves to Executive Chairman (source: sources/AAPL/q1-2026-call.md)
+
+---
+
+## 4. Bull case / Bear case
+
+**Bull**
+- Process Power compounding via Apple Silicon: A19/M-series chips deliver performance-per-watt advantages that drive Mac adoption for AI workloads — Mac mini and Mac Studio demand "far exceeding supply" is a hardware signal, not a marketing claim; the on-device AI advantage is a Switching Cost and Process Power moat that competitors cannot quickly replicate (source: sources/AAPL/q1-2026-call.md + sources/AAPL/10-k-fy2025.md)
+- Services flywheel at 75%+ margin on 2.5B device base: App Store, advertising (Maps ads, App Store search expansion), Apple Business platform, Apple TV+ sports rights — each new Services line adds high-margin recurring revenue without requiring hardware unit growth; Services grew 14% in FY2025 and 16% in the March quarter (source: sources/AAPL/10-k-fy2025.md + sources/AAPL/q1-2026-call.md)
+- WWDC 2026 (June 8–12) as Apple Intelligence catalyst: Wedbush raised its price target to $400 on May 8 citing Apple Intelligence as a major 2026 driver; iOS 27, macOS 27, and a major Siri overhaul are expected — if AI features accelerate the upgrade cycle, the iPhone revenue base of $209B in FY2025 could re-accelerate further (source: WebSearch, May 8 2026)
+
+**Bear**
+- Memory cost headwind has no stated ceiling: management declined to quantify how much memory costs will rise beyond June, said "increasing impact" — this directly compresses product gross margins at the same time OpEx is rising 10% YoY for R&D; the combination squeezes net income even as revenue grows (source: sources/AAPL/q1-2026-call.md)
+- Three simultaneous legal threats to Services margin: DOJ smartphone monopoly suit; EU DMA (€500M fine already collected, compliance plan still contested); Epic App Store injunction partially in force — any adverse ruling reducing App Store take rate directly cuts the highest-margin revenue; Google antitrust remedy phase (September 2025 order) could eliminate the search licensing deal, a near-pure-profit revenue stream (source: sources/AAPL/10-k-fy2025.md)
+- CEO transition adds execution uncertainty at a critical inflection: Ternus is an engineering leader, not an operationally seasoned CEO; Cook's supply chain mastery and capital allocation discipline were institution-level skills built over decades — it is unproven whether Ternus + CFO Parekh can maintain both while navigating memory cost inflation, AI investment ramp, regulatory battles, and Greater China headwinds simultaneously (source: sources/AAPL/q1-2026-call.md)
+
+---
+
+## 5. Kill conditions
+
+- **Gross margin falls below 46% for two consecutive quarters with no recovery path**: memory cost inflation + tariff headwinds + rising OpEx is a three-way squeeze; if June quarter comes in at the low end of the 47.5% guidance and July commentary shows further deterioration, the margin thesis is breaking — not cycling (source: sources/AAPL/q1-2026-call.md + sources/AAPL/10-k-fy2025.md)
+- **Adverse regulatory ruling forces App Store structural change**: a court order reducing Apple's take rate (currently 15–30%) or mandating third-party payment at scale impairs the highest-margin revenue segment; the DOJ case, EU DMA, and Epic injunction are three separate active vectors — any one resolving against Apple in a binding way triggers thesis re-evaluation (source: sources/AAPL/10-k-fy2025.md)
+- **Google search licensing revenue eliminated by antitrust remedy**: the September 2025 D.C. District Court order is still subject to appeal and further proceedings; if a final remedy prohibits Google from paying for default search placement, Apple loses a stream of near-100%-margin revenue that underwrites Services profitability; watch remedy phase developments through 2026 (source: sources/AAPL/10-k-fy2025.md)
+
+---
+
+## 6. What to ask before owning it
+
+1. **Is Apple Silicon still the computational backbone leader?** How does A19/M5 benchmark against Qualcomm Snapdragon X Elite and Nvidia edge inference chips? If Process Power advantage narrows, what does the Mac-as-AI-platform thesis rest on?
+2. **What is the real ceiling on memory cost inflation?** Management said "significantly higher" in June and "increasing impact" beyond — is this a 2-quarter cycle or a multi-year DRAM/NAND cycle? Can Apple pass costs to consumers without demand destruction?
+3. **Which of the three legal threats (DOJ / EU DMA / Epic) is most likely to produce a binding remedy that cuts Services margin?** Can you hold through a scenario where App Store take rate drops 5–10 percentage points?
+4. **Does John Ternus have the operational instincts to protect capital discipline?** His first 2–3 capital allocation decisions after September 1 (acquisition target, buyback pace, R&D ramp) will reveal whether Cook's playbook transfers — what will you watch for?
+5. **Is WWDC 2026 (June 8) a genuine Apple Intelligence inflection or a marketing event?** If iOS 27's Siri overhaul does not produce a measurable upgrade cycle acceleration in the September quarter, does the Wedbush $400 target rest on a catalyst that didn't materialize?
+
+---
+
+_Research summary only. Not a buy/sell recommendation._
+  </script>
+
+  <script type="text/markdown" id="data-NVDA">
+# NVDA — Nvidia Corporation
+
+_Brief generated: 2026-05-14_
+_Sources: WebSearch (last 7 days) | sources/NVDA/ — NO FILES FOUND (see sections 1–3)_
+
+---
+
+## 1. Company snapshot
+
+No 10-K file found in sources/NVDA/. Add a 10-K excerpt file (e.g. sources/NVDA/10-k-fy2026.md) before using this section seriously.
+
+---
+
+## 2. Fundamentals signal
+
+No 10-K file found in sources/NVDA/. Add a 10-K excerpt file before using this section seriously.
+
+---
+
+## 3. Latest earnings
+
+No earnings transcript found in sources/NVDA/. Add a transcript file before using this section seriously.
+
+**Next earnings:** Q1 FY2027 earnings call scheduled May 20, 2026 (2:00 PM PT / 5:00 PM ET). Wall Street consensus: ~$78.8B revenue, ~$1.77 adjusted EPS. Run /brief NVDA again after adding a transcript from that call. (source: WebSearch)
+
+---
+
+## 4. Bull case / Bear case
+
+**Bull**
+- China market re-opened: U.S. government approved Nvidia to sell chips into China; Jensen Huang was part of the White House delegation to Beijing. Press reporting pegs the opportunity at ~$50B — no company-confirmed figure yet. If chip export restrictions continue to ease, Greater China becomes an additive revenue vector that was previously blocked. (source: WebSearch, May 13 2026)
+- Analyst consensus strongly bullish ahead of earnings: BofA raised PT to $320 (citing $1.7T AI data center forecast), Wells Fargo raised to $315 (Overweight), Cantor Fitzgerald to $350 — 85% buy-rated across 37 analysts tracked. Price target upgrades are based on observable AI infrastructure spending commitments, not speculation. (source: WebSearch, May 12–13 2026)
+- AI infrastructure spending showing no signs of deceleration: the IREN strategic partnership and Corning optical connectivity deal (both announced May 12) signal Nvidia is deepening integration across the AI stack — from silicon to interconnect to deployment — consistent with Scale Economies and Cornered Resource advantages in AI training infrastructure.
+
+**Bear**
+- Entire bull case rests on unverified sources: sections 1, 2, and 3 of this brief are empty because no 10-K or earnings transcript has been loaded. Revenue trend, margin structure, balance sheet health, and guidance are unknown from verified sources — this brief cannot confirm whether the consensus growth expectations are grounded.
+- China approval is not a company-confirmed number: the "$50B" figure is press reporting from the White House trip, not an Nvidia investor relations statement. Geopolitical conditions that opened the market can also close it — this is a reversible signal, not a structural moat.
+- Earnings event on May 20 is a binary catalyst: consensus at $78.8B revenue and $1.77 EPS means any miss — or guidance below Street expectations — will be punished on a stock with a high multiple; the setup rewards no-surprise execution, not merely good results.
+
+---
+
+## 5. Kill conditions
+
+- **Revenue growth decelerates to single digits for two consecutive quarters**: Nvidia's valuation is priced for sustained hypergrowth in AI infrastructure; if hyperscaler capex cycles down or customer inventory builds, the deceleration will be visible first in data center segment revenue growth — watch the May 20 call closely for any commentary on order backlog or customer digestion
+- **China chip approval reversed or restricted by new export controls**: the May 2026 approval was a policy decision, not a structural right — any geopolitical escalation or change in U.S. export control policy can remove this revenue vector with little notice, as it has before
+- **Gross margin compression driven by custom silicon from hyperscalers**: Google TPUs, Amazon Trainium, Microsoft Maia, and Meta MTIA are all in active deployment — if hyperscaler in-house silicon begins meaningfully displacing Nvidia GPUs in training workloads, gross margin is the first signal to watch; a sustained move below 70% gross margin would indicate Cornered Resource advantage is eroding
+
+---
+
+## 6. What to ask before owning it
+
+1. **What percentage of Nvidia's data center revenue comes from the top 4 hyperscalers, and what happens if one of them accelerates in-house silicon?** Concentration risk and customer-specific silicon substitution are the two variables most likely to end the current cycle.
+2. **Is the $78.8B Q1 FY2027 consensus achievable given the China re-opening timing?** The approval happened mid-May — does it contribute to Q1 (ending late April) or only Q2 onward? If China is a Q2+ story, does Q1 still beat?
+3. **What is Nvidia's gross margin trajectory as Blackwell ramps?** New architecture ramps typically compress margin before they expand it — what does management guide for the next 2 quarters, and at what point does Blackwell become margin-accretive?
+4. **Can you hold through a 40–50% drawdown?** Nvidia has experienced multiple 40%+ corrections even during its secular growth phase. If the May 20 earnings disappoint, the drawdown from all-time highs ($217.80 intraday May 8) could be severe. Know your hold threshold before the print.
+5. **What source files are missing for this brief?** Before acting on any thesis here, add sources/NVDA/10-k-fy2026.md and a sources/NVDA/q1-fy2027-call.md after May 20 — re-run /brief NVDA to get verified fundamentals and earnings data.
+
+---
+
+_Research summary only. Not a buy/sell recommendation._
+_Sections 1–3 empty: no source files in sources/NVDA/. Add 10-K and earnings transcript to complete this brief._
+  </script>
+
+  <script type="text/markdown" id="data-GOOGL">
+# GOOGL — Alphabet Inc.
+
+_Brief generated: 2026-05-14_
+_Sources: WebSearch (last 7 days) | sources/GOOGL/ — NO FILES FOUND (see sections 1–3)_
+
+---
+
+## 1. Company snapshot
+
+No 10-K file found in sources/GOOGL/. Add a 10-K excerpt file (e.g. sources/GOOGL/10-k-fy2025.md) before using this section seriously.
+
+---
+
+## 2. Fundamentals signal
+
+No 10-K file found in sources/GOOGL/. Add a 10-K excerpt file before using this section seriously.
+
+---
+
+## 3. Latest earnings
+
+No earnings transcript found in sources/GOOGL/. Add a transcript file before using this section seriously.
+
+**What is known from news:** Q1 2026 results (reported April 29, 2026) showed Google Cloud revenue of $20B (+63% YoY), with Cloud backlog nearly doubling to $460B. Management described compute supply — not demand — as the binding constraint on Cloud growth. Stock rose ~10% post-earnings. Next earnings: Q2 2026 expected July 22, 2026. (source: WebSearch)
+
+---
+
+## 4. Bull case / Bear case
+
+**Bull**
+- Google Cloud is supply-constrained, not demand-constrained: $20B revenue in Q1 2026 (+63% YoY), $460B backlog nearly doubled — the ceiling is how fast Alphabet can build data center capacity, not whether enterprise demand exists; Anthropic's reported $200B five-year Cloud commitment is a direct, multi-year revenue anchor (source: WebSearch, May 7 and May 11 2026)
+- Google I/O 2026 (May 19–20) as AI product inflection: Gemini 4.0, Android 17, AI smart glasses, agentic AI push, and "Googlebooks" laptops all on the keynote agenda — if Gemini 4.0 demonstrates a measurable quality step-up over competitors, it defends the search AI moat and accelerates Cloud AI adoption simultaneously (source: WebSearch, May 9 2026)
+- DOJ antitrust outcome is structurally manageable for now: court rejected Chrome divestiture and structural breakup; current remedies are behavioral (choice screens, no exclusive search distribution contracts) — Alphabet dodged the worst-case outcome; Search revenue disruption risk is lower than feared at peak antitrust concern (source: WebSearch, April 2026 / February 2026 appeal filings)
+
+**Bear**
+- Sections 1–3 empty — fundamentals and earnings unverified from primary sources: Search revenue share, operating margins, advertising cyclicality exposure, and YouTube trajectory cannot be confirmed without a 10-K and earnings transcript on file; the Cloud growth rate above is from news reporting, not a sourced document
+- DOJ antitrust appeal is live and escalating: DOJ and 35 state AGs filed appeal February 3, 2026, contesting rejection of Chrome divestiture; Google is simultaneously appealing the underlying monopoly finding; appeals court arguments expected late 2026 to early 2027 — if DOJ wins structural remedies on appeal, the risk profile changes materially (source: WebSearch)
+- Cloud supply constraint is a double-edged signal: compute supply being the binding constraint means Alphabet must sustain $190B+ capex (per analyst estimates) to fulfill $460B backlog — if hyperscaler capex cycles down or ROI disappoints, the committed spend becomes a liability; capex-heavy growth also compresses free cash flow in the near term
+
+---
+
+## 5. Kill conditions
+
+- **Search revenue share falls below 85% in a measurable quarter** as AI-native search alternatives (Perplexity, ChatGPT Search, Apple's potential Siri-based search) take query share; Search is the cash engine that funds everything else — structural share loss is different from cyclical advertising softness
+- **DOJ wins Chrome divestiture or structural remedy on appeal**: behavioral remedies currently in place are manageable; if appeals court reverses and orders structural separation of Chrome, Android, or the Play Store, Alphabet's competitive integration advantage — its primary Network Economies and Switching Cost moat — is legally severed
+- **Google Cloud growth decelerates below 30% YoY for two consecutive quarters despite $460B backlog**: if the backlog is not converting to recognized revenue at pace — due to supply delays, customer cancellations, or competition from AWS/Azure — the Cloud growth narrative collapses and the valuation multiple re-rates
+
+---
+
+## 6. What to ask before owning it
+
+1. **What is Search's actual revenue share trend, and is AI Overviews cannibalizing ad click revenue?** The transition from 10 blue links to AI-generated answers changes the monetization model — is CPM/CPC holding as answer format changes?
+2. **How fast can Alphabet deploy data center capacity to convert the $460B Cloud backlog?** Supply-constrained growth sounds positive but only matters if the constraint resolves — what is the capital deployment timeline and when does capacity unlock?
+3. **What is the DOJ appeal timeline, and what remedies are realistically at risk?** Chrome divestiture and Android separation are the two structurally damaging outcomes — what probability do you assign to each, and can you hold through the uncertainty into late 2026?
+4. **Does Gemini 4.0 (expected May 19 at I/O) close the quality gap with GPT-5 / Claude 4?** If not, enterprise Cloud AI adoption may route to Microsoft Azure + OpenAI instead — the Cloud story depends on Gemini being competitive in agentic and reasoning tasks.
+5. **What source files are missing for this brief?** Add sources/GOOGL/10-k-fy2025.md and a sources/GOOGL/q1-2026-call.md — re-run /brief GOOGL to get verified fundamentals and earnings data before acting on any thesis here.
+
+---
+
+_Research summary only. Not a buy/sell recommendation._
+_Sections 1–3 empty: no source files in sources/GOOGL/. Add 10-K and earnings transcript to complete this brief._
+  </script>
+
+  <script>
+    // ── Scout accordion ──
+    function toggleScout(dateKey) {
+      var body = document.getElementById('scout-body-' + dateKey);
+      var chevron = document.getElementById('chevron-' + dateKey);
+      var isOpen = body.classList.contains('open');
+
+      if (isOpen) {
+        body.classList.remove('open');
+        chevron.classList.remove('open');
+      } else {
+        if (!body.dataset.rendered) {
+          var md = document.getElementById('data-scout-' + dateKey).textContent.trim();
+          body.innerHTML = parseMarkdown(md);
+          body.dataset.rendered = '1';
+        }
+        body.classList.add('open');
+        chevron.classList.add('open');
+      }
+    }
+
+    // ── Brief modal ──
+    function openBrief(ticker) {
+      var md = document.getElementById('data-' + ticker).textContent.trim();
+      document.getElementById('brief-content').innerHTML = parseMarkdown(md);
+      document.getElementById('home-view').style.display = 'none';
+      document.getElementById('brief-view').classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function closeBrief() {
+      document.getElementById('home-view').style.display = '';
+      document.getElementById('brief-view').classList.remove('active');
+      window.scrollTo(0, 0);
+    }
+
+    // ── Markdown renderer ──
+    function escHtml(s) {
+      return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function inline(text) {
+      text = text.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      text = text.replace(/_(.*?)_/g, '<em>$1</em>');
+      text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+      return text;
+    }
+
+    function parseMarkdown(text) {
+      var lines = text.split('\n');
+      var html = '';
+      var inUL = false;
+      var inOL = false;
+
+      function closeList() {
+        if (inUL) { html += '</ul>'; inUL = false; }
+        if (inOL) { html += '</ol>'; inOL = false; }
+      }
+
+      for (var i = 0; i < lines.length; i++) {
+        var raw = lines[i];
+        var line = escHtml(raw);
+
+        if (/^### /.test(raw)) {
+          closeList();
+          html += '<h3>' + inline(line.slice(4)) + '</h3>';
+        } else if (/^## /.test(raw)) {
+          closeList();
+          html += '<h2>' + inline(line.slice(3)) + '</h2>';
+        } else if (/^# /.test(raw)) {
+          closeList();
+          html += '<h1>' + inline(line.slice(2)) + '</h1>';
+        } else if (/^- /.test(raw)) {
+          if (inOL) { html += '</ol>'; inOL = false; }
+          if (!inUL) { html += '<ul>'; inUL = true; }
+          html += '<li>' + inline(line.slice(2)) + '</li>';
+        } else if (/^\d+\. /.test(raw)) {
+          if (inUL) { html += '</ul>'; inUL = false; }
+          if (!inOL) { html += '<ol>'; inOL = true; }
+          html += '<li>' + inline(line.replace(/^\d+\. /, '')) + '</li>';
+        } else if (/^-{3,}$/.test(raw.trim())) {
+          closeList();
+          html += '<hr>';
+        } else if (raw.trim() === '') {
+          closeList();
+        } else {
+          closeList();
+          html += '<p>' + inline(line) + '</p>';
+        }
+      }
+
+      closeList();
+      return html;
+    }
+  </script>
+</body>
+</html>
